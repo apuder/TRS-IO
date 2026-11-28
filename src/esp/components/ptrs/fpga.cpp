@@ -128,6 +128,9 @@ static void wait_for_fpga()
     vTaskDelay(500 / portTICK_PERIOD_MS);
   }
   ESP_LOGI(TAG, "FPGA ready");
+#ifdef CONFIG_TRS_IO_PP
+  spi_restore_brightness();
+#endif
 }
 
 static bool fpga_upload_rescue_firmware(bool wait)
@@ -303,6 +306,7 @@ void init_fpga()
   ESP_LOGI("SPI", "Found FPGA");
 
 #ifdef CONFIG_TRS_IO_PP
+  spi_restore_brightness();
   if (is_custom_firmware_selected()) {
     // Custom firmware is loaded via TRS-FS. Need to wait until FS is mounted
     xTaskCreatePinnedToCore(fpga_task, "fpga", 6000, (void*) 1, 1, NULL, 0);

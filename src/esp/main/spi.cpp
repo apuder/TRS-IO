@@ -12,6 +12,7 @@ static spi_device_interface_config_t spi_cmod;
 spi_device_handle_t spi_cmod_h;
 
 static SemaphoreHandle_t mutex = NULL;
+static uint8_t led_brightness = 75;
 
 static const uint8_t screen_rgb_colors[][3] = {
   {225, 225, 255}, // White
@@ -554,6 +555,40 @@ void spi_set_led(bool r, bool g, bool b)
 
   xSemaphoreTake(mutex, portMAX_DELAY);
   esp_err_t ret = spi_device_transmit(spi_cmod_h, &trans.base);
+  xSemaphoreGive(mutex);
+  ESP_ERROR_CHECK(ret);
+}
+
+static esp_err_t transmit_brightness(uint8_t brightness)
+{
+  spi_transaction_ext_t trans;
+
+  memset(&trans, 0, sizeof(spi_transaction_ext_t));
+  trans.base.flags = SPI_TRANS_VARIABLE_ADDR;
+  trans.base.cmd = FPGA_CMD_SET_BRIGHTNESS;
+  trans.address_bits = 1 * 8;
+  trans.base.addr = brightness;
+  return spi_device_transmit(spi_cmod_h, &trans.base);
+}
+
+void spi_set_brightness(uint8_t brightness)
+{
+  if (brightness > 100) {
+    ESP_LOGE("SPI", "Invalid LED brightness %u (expected 0-100)", brightness);
+    return;
+  }
+
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  led_brightness = brightness;
+  esp_err_t ret = transmit_brightness(led_brightness);
+  xSemaphoreGive(mutex);
+  ESP_ERROR_CHECK(ret);
+}
+
+void spi_restore_brightness()
+{
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  esp_err_t ret = transmit_brightness(led_brightness);
   xSemaphoreGive(mutex);
   ESP_ERROR_CHECK(ret);
 }

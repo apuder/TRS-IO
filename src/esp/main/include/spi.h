@@ -67,6 +67,7 @@
 #define FPGA_CMD_SET_ESP_STATUS 32
 #define FPGA_CMD_SET_PRINTER_EN 33
 #define FPGA_CMD_SET_AUDIO_OUTPUT 34
+#define FPGA_CMD_SET_BRIGHTNESS 35
 
 
 #define PTRS_CONFIG_DIP_1   (1 << 0)
@@ -105,6 +106,9 @@ void spi_z80_dsp_poke(uint8_t v);
 uint8_t spi_z80_dsp_peek();
 void spi_set_activity_led(bool bottom, bool top);
 void spi_set_led(bool r, bool g, bool b);
+// Brightness is a percentage from 0 to 100.
+void spi_set_brightness(uint8_t brightness);
+void spi_restore_brightness();
 uint8_t spi_get_config();
 void spi_set_cass_in();
 void spi_set_spi_ctrl_reg(uint8_t reg);

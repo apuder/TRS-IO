@@ -116,7 +116,9 @@ static void led_task(void* p)
 
 void init_led()
 {
-#ifndef CONFIG_TRS_IO_PP
+#ifdef CONFIG_TRS_IO_PP
+  spi_set_brightness(15);
+#else
   gpio_config_t gpioConfig;
 
   // Configure LED
