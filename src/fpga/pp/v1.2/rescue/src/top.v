@@ -11,9 +11,9 @@ module top(
 
   input [3:0] CONF,
   output [3:0] LED,
-  output reg LED_GREEN,
-  output reg LED_RED,
-  output reg LED_BLUE,
+  inout LED_GREEN,
+  output LED_RED,
+  inout LED_BLUE,
 
   // Configuration Flash
   output FLASH_SPI_CS_N,
@@ -42,7 +42,7 @@ wire CS = CS_FPGA;
 
 
 localparam [2:0] VERSION_MAJOR = 3'd0;
-localparam [4:0] VERSION_MINOR = 5'd3;
+localparam [4:0] VERSION_MINOR = 5'd4;
 
 localparam [7:0] COOKIE = 8'hAF;
 
@@ -85,7 +85,8 @@ localparam [7:0]
   get_spi_data        = 8'd31,
   set_esp_status      = 8'd32,
   set_vprinter_en     = 8'd33,
-  set_audio_output    = 8'd34;
+  set_audio_output    = 8'd34,
+  set_brightness      = 8'd35;
 
 
 
@@ -132,6 +133,9 @@ always @(posedge clk) begin
           set_led: begin
             bytes_to_read <= 3'd1;
           end
+          set_brightness: begin
+            bytes_to_read <= 3'd1;
+          end
           get_config: begin
             trigger_action <= 1'b1;
             state <= idle;
@@ -165,6 +169,8 @@ always @(posedge clk) begin
     read_bytes:
       begin
         params[idx] <= byte_in;
+        if (cmd == set_brightness && byte_in > 8'd100)
+          spi_error <= 1'b1;
         idx <= idx + 3'b001;
         
         if (bytes_to_read == 3'd1)
@@ -230,13 +236,21 @@ assign MISO = CS_active ? byte_data_sent[7] : 1'bz;
 
 //---LED-----------------------------------------------------------------------------------
 
-always @(posedge clk) begin
-  if (trigger_action && cmd == set_led) begin
-    LED_RED   <= params[0][0];
-    LED_GREEN <= params[0][1];
-    LED_BLUE  <= params[0][2];
-  end
-end
+wire led_pwm_on;
+
+led_controller leds(
+  .pwm_on(led_pwm_on),
+  .clk(clk),
+  .update(trigger_action && cmd == set_led),
+  .brightness_update(trigger_action && cmd == set_brightness && params[0] <= 8'd100),
+  .brightness(params[0]),
+  .red(params[0][0]),
+  .green(params[0][1]),
+  .blue(params[0][2]),
+  .led_red(LED_RED),
+  .led_green(LED_GREEN),
+  .led_blue(LED_BLUE)
+);
 
 
 // forward references 
@@ -310,6 +324,8 @@ always @ (posedge clk)
    heartbeat <= heartbeat + 26'b1;
 
 
-assign LED = {4{heartbeat[25]}};
+wire [3:0] activity_led = {heartbeat[25] | spi_error, {3{heartbeat[25]}}};
+
+assign LED = activity_led & {4{led_pwm_on}};
 
 endmodule

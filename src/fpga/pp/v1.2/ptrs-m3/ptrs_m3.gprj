@@ -7,6 +7,8 @@
     <FileList>
         <File path="src/TTRS80.v" type="file.verilog" enable="1"/>
         <File path="src/filter.v" type="file.verilog" enable="1"/>
+        <File path="../shared/led_controller.v" type="file.verilog" enable="1"/>
+        <File path="../shared/ws2812b.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_clkdiv/gowin_clkdiv0.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_clkdiv/gowin_clkdiv1.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_clkdiv/gowin_clkdiv2.v" type="file.verilog" enable="1"/>
