@@ -4,6 +4,7 @@
 
 #include <driver/spi_master.h>
 #include <stdint.h>
+#include <stddef.h>
 #include "sdkconfig.h"
 
 
@@ -103,6 +104,7 @@ void spi_z80_pause();
 void spi_z80_resume();
 void spi_z80_dsp_set_addr(uint16_t addr);
 void spi_z80_dsp_poke(uint8_t v);
+void spi_z80_dsp_write_range(uint16_t addr, const uint8_t *data, size_t count);
 uint8_t spi_z80_dsp_peek();
 void spi_set_activity_led(bool bottom, bool top);
 void spi_set_led(bool r, bool g, bool b);

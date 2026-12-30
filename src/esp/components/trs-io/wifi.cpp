@@ -35,6 +35,16 @@
 
 
 static uint8_t status = RS_STATUS_WIFI_CONNECTING;
+static esp_log_level_t connected_wifi_log_level = ESP_LOG_INFO;
+
+static void set_wifi_logging(bool connected)
+{
+  // Retry scans are noisy at DEBUG. Preserve stricter settings and restore
+  // the original driver log level once the station has a network address.
+  auto level = connected_wifi_log_level;
+  if (!connected && level > ESP_LOG_INFO) level = ESP_LOG_INFO;
+  esp_log_level_set("wifi", level);
+}
 
 uint8_t* get_wifi_status()
 {
@@ -55,12 +65,14 @@ static void event_handler(void* arg, esp_event_base_t event_base,
   if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
     esp_wifi_connect();
   } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
+    set_wifi_logging(false);
     ESP_LOGI(TAG,"connect to the AP fail");
     status = RS_STATUS_WIFI_NOT_CONNECTED;
     evt_signal(EVT_WIFI_DOWN);
     esp_wifi_connect();
     set_led(true, false, false, false, false);
   } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
+    set_wifi_logging(true);
     ip_event_got_ip_t* event = (ip_event_got_ip_t*) event_data;
     snprintf(ip, sizeof(ip), IPSTR, IP2STR(&event->ip_info.ip));
     ESP_LOGI(TAG, "Got IP: %s", ip);
@@ -130,6 +142,8 @@ static void wifi_init_sta()
 
 void init_wifi()
 {
+  connected_wifi_log_level = esp_log_level_get("wifi");
+  set_wifi_logging(false);
   ESP_ERROR_CHECK(esp_netif_init());
   ESP_ERROR_CHECK(esp_event_loop_create_default());
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT,

@@ -979,7 +979,8 @@ static void mongoose_event_handler(struct mg_connection *c, int event, void *eve
       // The web app polls these; logging them at INFO would flood the log
       // buffer and push out everything interesting.
       bool polled = mg_match(message->uri, mg_str("/status"), NULL) ||
-                    mg_match(message->uri, mg_str("/log"), NULL);
+                    mg_match(message->uri, mg_str("/log"), NULL) ||
+                    mg_match(message->uri, mg_str("/bt/status"), NULL);
       if (polled) {
         ESP_LOGD(TAG, "request %.*s %.*s",
                 message->method.len, message->method.buf,
@@ -993,7 +994,9 @@ static void mongoose_event_handler(struct mg_connection *c, int event, void *eve
       const char* content_type = "text/html"; // Never allocated.
       mg_str params[2];
 
-      if ((response = call_host_handler(message)) != NULL) {
+      if (bt_handle_http(c, message)) {
+        return;
+      } else if ((response = call_host_handler(message)) != NULL) {
         content_type = "application/json";
       } else if (mg_match(message->uri, mg_str("/config"), NULL)) {
         reboot = mongoose_handle_config(message, &response, &content_type);

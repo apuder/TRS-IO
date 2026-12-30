@@ -127,6 +127,9 @@ void app_main(void)
   // despite CONFIG_VFS_SUPPRESS_SELECT_DEBUG_OUTPUT. libsmb2 polls for each
   // SMB request, and printing them makes SMB access slow.
   esp_log_level_set("vfs_calls", ESP_LOG_INFO);
+  // ESP-IDF logs every event dispatch at DEBUG, including each Bluetooth
+  // keyboard input report. Keep event-loop info, warnings and errors.
+  esp_log_level_set("event", ESP_LOG_INFO);
 
   check();
 
@@ -149,6 +152,7 @@ void app_main(void)
   init_fpga();
   init_wifi();
   init_io();
+  init_bt();
   init_http();
 
   vTaskDelete(NULL);

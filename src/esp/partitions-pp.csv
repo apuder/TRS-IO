@@ -5,8 +5,8 @@ otadata,  data, ota,     ,        0x2000,
 phy_init, data, phy,     ,        0x1000,
 
 # ESP code:
-ota_0,    app,  ota_0,   ,        0x180000,
-ota_1,    app,  ota_1,   ,        0x180000,
+ota_0,    app,  ota_0,   ,        0x240000,
+ota_1,    app,  ota_1,   ,        0x240000,
 
 # Webapp:
 html,     data, spiffs,  ,        200K,

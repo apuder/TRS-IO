@@ -496,6 +496,30 @@ void spi_z80_dsp_poke(uint8_t v)
   ESP_ERROR_CHECK(ret);
 }
 
+void spi_z80_dsp_write_range(uint16_t addr, const uint8_t *data, size_t count)
+{
+  if (!count) return;
+  spi_transaction_ext_t trans = {};
+  trans.base.flags = SPI_TRANS_VARIABLE_ADDR;
+  trans.base.cmd = FPGA_CMD_Z80_DSP_SET_ADDR;
+  trans.address_bits = 16;
+  trans.base.addr = ((addr & 0xff) << 8) | (addr >> 8);
+
+  // A screen update sends hundreds of two-byte commands. Polling avoids
+  // a queue/interrupt/task wakeup for each byte. The existing mutex also
+  // ensures no other FPGA transaction can change the address mid-range.
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  esp_err_t ret = spi_device_polling_transmit(spi_cmod_h, &trans.base);
+  trans.base.cmd = FPGA_CMD_Z80_DSP_POKE;
+  trans.address_bits = 8;
+  for (size_t i = 0; i < count && ret == ESP_OK; ++i) {
+    trans.base.addr = data[i];
+    ret = spi_device_polling_transmit(spi_cmod_h, &trans.base);
+  }
+  xSemaphoreGive(mutex);
+  ESP_ERROR_CHECK(ret);
+}
+
 uint8_t spi_z80_dsp_peek()
 {
   spi_transaction_ext_t trans;
